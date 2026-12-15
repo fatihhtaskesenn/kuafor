@@ -3,6 +3,7 @@ import { isValidTurkishPhone, normalizeTurkishPhone } from "@/lib/utils/format";
 
 export const appointmentSchema = z.object({
   service_id: z.string().uuid("Lütfen geçerli bir hizmet seçin."),
+  barber_id: z.string().trim().optional().default(""),
   appointment_date: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/, "Lütfen geçerli bir tarih seçin."),

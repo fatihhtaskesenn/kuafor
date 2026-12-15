@@ -16,6 +16,7 @@ import { getBusinessSettings, getSpecialClosedDates } from "@/lib/data/public";
 import { FALLBACK_SERVICES } from "@/lib/data/defaults";
 import {
   createDevAppointment,
+  getDevBarberById,
   getDevBookedSlots,
 } from "@/lib/data/dev-store";
 import type { BookedSlot, Service } from "@/types/database";
@@ -70,15 +71,30 @@ export async function submitContactMessage(
   };
 }
 
+const CUSTOMER_OPEN_MINUTES = 8 * 60; // 08:00
+const CUSTOMER_CLOSE_MINUTES = 20 * 60; // 20:00
+
+function parseHHMMToMinutes(timeStr: string): number {
+  const [h, m] = timeStr.slice(0, 5).split(":").map(Number);
+  return h * 60 + m;
+}
+
+function formatMinutesToHHMM(totalMinutes: number): string {
+  const h = String(Math.floor(totalMinutes / 60)).padStart(2, "0");
+  const m = String(totalMinutes % 60).padStart(2, "0");
+  return `${h}:${m}`;
+}
+
 export async function getAvailableSlotsAction(params: {
   serviceId: string;
   dateStr: string;
+  barberId?: string;
 }): Promise<{
   slots: string[];
   timeline: SlotTimelineItem[];
   closedReason: string | null;
 }> {
-  const { serviceId, dateStr } = params;
+  const { serviceId, dateStr, barberId } = params;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
     return { slots: [], timeline: [], closedReason: "Geçersiz tarih formatı." };
   }
@@ -122,31 +138,55 @@ export async function getAvailableSlotsAction(params: {
   let bookedSlots: BookedSlot[] = [];
 
   if (supabase) {
-    const [{ data: svc }, { data: booked }] = await Promise.all([
+    const [{ data: svc }, bookedRes] = await Promise.all([
       supabase
         .from("services")
         .select("duration_minutes, is_active")
         .eq("id", serviceId)
         .maybeSingle(),
-      supabase.rpc("get_booked_slots", { p_date: dateStr }),
+      barberId
+        ? supabase
+            .from("appointments")
+            .select("start_time, end_time")
+            .eq("appointment_date", dateStr)
+            .eq("barber_id", barberId)
+            .in("status", ["pending", "confirmed"])
+        : supabase.rpc("get_booked_slots", { p_date: dateStr }),
     ]);
 
     if (!svc || !svc.is_active) {
       return { slots: [], timeline: [], closedReason: "Seçilen hizmet aktif değil." };
     }
     durationMinutes = (svc as Pick<Service, "duration_minutes">).duration_minutes;
-    bookedSlots = (booked as BookedSlot[] | null) ?? [];
+    bookedSlots = (bookedRes.data as BookedSlot[] | null) ?? [];
   } else {
     const devSvc = FALLBACK_SERVICES.find((s) => s.id === serviceId);
     if (devSvc) {
       durationMinutes = devSvc.duration_minutes;
     }
-    bookedSlots = getDevBookedSlots(dateStr);
+    bookedSlots = getDevBookedSlots(dateStr, barberId || null);
+  }
+
+  const rawOpenMin = parseHHMMToMinutes(daySchedule.open);
+  let rawCloseMin = parseHHMMToMinutes(daySchedule.close);
+  if (rawCloseMin <= rawOpenMin) {
+    rawCloseMin += 24 * 60;
+  }
+
+  const effectiveOpenMin = Math.max(rawOpenMin, CUSTOMER_OPEN_MINUTES);
+  const effectiveCloseMin = Math.min(rawCloseMin, CUSTOMER_CLOSE_MINUTES);
+
+  if (effectiveCloseMin <= effectiveOpenMin) {
+    return {
+      slots: [],
+      timeline: [],
+      closedReason: "Online randevular sadece 08:00 - 20:00 saatleri arasında alınabilir.",
+    };
   }
 
   const timeline = generateDaySlotTimeline({
-    openTime: daySchedule.open,
-    closeTime: daySchedule.close,
+    openTime: formatMinutesToHHMM(effectiveOpenMin),
+    closeTime: formatMinutesToHHMM(effectiveCloseMin),
     intervalMinutes: settings.slot_interval_minutes,
     durationMinutes,
     bufferMinutes: settings.buffer_minutes,
@@ -177,25 +217,6 @@ export async function createAppointmentAction(
     status: string;
   }>
 > {
-  void payload;
-  return {
-    success: false,
-    message:
-      "Online randevu kapalıdır. Randevu için lütfen bizimle iletişime geçin.",
-  };
-}
-
-export async function createAppointmentActionLegacyUnused(
-  payload: unknown
-): Promise<
-  ActionResult<{
-    id: string;
-    appointment_date: string;
-    start_time: string;
-    end_time: string;
-    status: string;
-  }>
-> {
   const parsed = appointmentSchema.safeParse(payload);
   if (!parsed.success) {
     return {
@@ -205,11 +226,27 @@ export async function createAppointmentActionLegacyUnused(
     };
   }
 
+  const startMinutes = parseHHMMToMinutes(parsed.data.start_time);
+  if (
+    startMinutes < CUSTOMER_OPEN_MINUTES ||
+    startMinutes >= CUSTOMER_CLOSE_MINUTES
+  ) {
+    return {
+      success: false,
+      message: "Online randevular sadece 08:00 - 20:00 saatleri arasında alınabilir.",
+    };
+  }
+
   const supabase = await createClient();
   if (!supabase) {
     const { settings } = await getBusinessSettings();
+    const selectedBarber = parsed.data.barber_id
+      ? getDevBarberById(parsed.data.barber_id)
+      : null;
     const { data: devCreated, error: devError } = createDevAppointment({
       service_id: parsed.data.service_id,
+      barber_id: selectedBarber?.id ?? (parsed.data.barber_id || null),
+      barber_name: selectedBarber?.name ?? null,
       customer_name: parsed.data.customer_name,
       customer_phone: parsed.data.customer_phone,
       appointment_date: parsed.data.appointment_date,
@@ -260,6 +297,13 @@ export async function createAppointmentActionLegacyUnused(
       success: false,
       message: cleanMsg,
     };
+  }
+
+  if (parsed.data.barber_id && data?.id) {
+    await supabase
+      .from("appointments")
+      .update({ barber_id: parsed.data.barber_id })
+      .eq("id", data.id);
   }
 
   revalidatePath("/randevu");

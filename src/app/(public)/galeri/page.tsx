@@ -1,17 +1,47 @@
+import fs from "node:fs";
+import path from "node:path";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getVisibleGalleryImages } from "@/lib/data/public";
 import { GalleryGrid } from "@/components/public/gallery-grid";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import type { GalleryImage } from "@/types/database";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Galeri",
   description: "Saç kesimi, sakal tasarımı ve stüdyomuzdan seçkin kareler.",
 };
 
+function loadLocalGalleryImages(): GalleryImage[] {
+  const dir = path.join(process.cwd(), "public", "media", "galeri");
+  if (!fs.existsSync(dir)) return [];
+
+  const files = fs
+    .readdirSync(dir)
+    .filter((file) => /\.(png|jpe?g|webp)$/i.test(file))
+    .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+
+  return files.map((file, idx) => ({
+    id: `local-galeri-${file}`,
+    storage_path: `/media/galeri/${encodeURIComponent(file)}`,
+    alt_text: `Stüdyo Galeri ${idx + 1}`,
+    caption: "",
+    category: "mekan",
+    sort_order: idx,
+    is_visible: true,
+    created_at: "",
+  }));
+}
+
 export default async function GalleryPage() {
-  const images = await getVisibleGalleryImages();
+  const [localImages, dbImages] = await Promise.all([
+    Promise.resolve(loadLocalGalleryImages()),
+    getVisibleGalleryImages(),
+  ]);
+  const images = [...localImages, ...dbImages];
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16 space-y-14">
@@ -37,9 +67,9 @@ export default async function GalleryPage() {
               geçebilirsiniz.
             </p>
           </div>
-          <Link href="/iletisim">
-            <Button size="lg">
-              Bize Ulaşın
+          <Link href="/randevu">
+            <Button size="lg" className="btn-randevu-shine">
+              Randevu Al
             </Button>
           </Link>
         </CardContent>

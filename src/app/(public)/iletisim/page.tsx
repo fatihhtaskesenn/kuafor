@@ -209,7 +209,7 @@ export default async function ContactPage() {
                   settings.maps_url.includes("output=embed") ||
                   settings.maps_url.includes("/maps/embed")
                     ? settings.maps_url
-                    : "https://maps.google.com/maps?q=37.0788943,37.3246573&z=17&iwloc=near&output=embed"
+                    : "https://maps.google.com/maps?q=41.0082,28.9784&z=12&output=embed"
                 }
                 title={`${settings.business_name} Konumu`}
                 loading="lazy"

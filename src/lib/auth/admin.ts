@@ -78,13 +78,13 @@ function buildManagerSession(mode: ManagerMode): AdminSession {
   if (mode === "barber") {
     return {
       user: {
-        id: "barber-mustafa-kemal",
+        id: "barber-manager",
         email: process.env.ADMIN_EMAIL || "yonetici@berber.local",
       },
       role: "admin",
       panelRole: "barber",
-      barberId: "barber-mustafa-kemal",
-      displayName: "Mustafa Kemal",
+      barberId: "barber-manager",
+      displayName: "Yönetici Berber",
       canSwitchMode: true,
       managerMode: "barber",
     };
@@ -97,7 +97,7 @@ function buildManagerSession(mode: ManagerMode): AdminSession {
     role: "admin",
     panelRole: "manager",
     barberId: null,
-    displayName: "Mustafa Kemal",
+    displayName: "Yönetici Berber",
     canSwitchMode: true,
     managerMode: "management",
   };

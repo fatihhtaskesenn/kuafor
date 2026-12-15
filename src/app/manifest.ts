@@ -2,17 +2,17 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Mustafa Kemal Hair Studio",
-    short_name: "MK Hair Studio",
+    name: "Kuaför Studio",
+    short_name: "Kuaför Studio",
     description:
       "Kişiye özel saç kesimi, sakal tasarımı ve online randevu uygulaması.",
     start_url: "/",
     display: "standalone",
-    background_color: "#1c070d",
-    theme_color: "#1c070d",
+    background_color: "#ffffff",
+    theme_color: "#ffffff",
     icons: [
       {
-        src: "/media/mustafakemallogo.png",
+        src: "/media/kuaforpng.png",
         sizes: "512x512",
         type: "image/png",
         purpose: "any",

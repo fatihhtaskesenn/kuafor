@@ -15,7 +15,7 @@ interface FooterProps {
 
 export function PublicFooter({ settings }: FooterProps) {
   const logoUrl =
-    getStoragePublicUrl(settings.logo_path) ?? "/media/mustafakemallogo.png";
+    getStoragePublicUrl(settings.logo_path) ?? "/media/kuaforpng.png";
 
   return (
     <footer className="mt-auto border-t border-border-subtle bg-muted/60">
@@ -65,6 +65,14 @@ export function PublicFooter({ settings }: FooterProps) {
               </li>
               <li>
                 <Link
+                  href="/stiller"
+                  className="hover:text-ink transition-colors"
+                >
+                  Stiller
+                </Link>
+              </li>
+              <li>
+                <Link
                   href="/galeri"
                   className="hover:text-ink transition-colors"
                 >
@@ -73,8 +81,16 @@ export function PublicFooter({ settings }: FooterProps) {
               </li>
               <li>
                 <Link
-                  href="/iletisim"
+                  href="/randevu"
                   className="hover:text-ink transition-colors font-medium text-ink"
+                >
+                  Randevu Al
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/iletisim"
+                  className="hover:text-ink transition-colors"
                 >
                   İletişim
                 </Link>

@@ -68,7 +68,7 @@ export default async function AdminAppointmentsPage() {
 
   if (session.canSwitchMode) {
     const barberAppointments = appointments.filter(
-      (a) => !a.barber_id || a.barber_id === "barber-mustafa-kemal"
+      (a) => !a.barber_id || a.barber_id === "barber-manager"
     );
     return (
       <ManagerRandevularView

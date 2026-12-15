@@ -72,12 +72,16 @@ export function getDevAppointments(): Appointment[] {
   });
 }
 
-export function getDevBookedSlots(dateStr: string): BookedSlot[] {
+export function getDevBookedSlots(
+  dateStr: string,
+  barberId?: string | null
+): BookedSlot[] {
   return ensureStore()
     .filter(
       (a) =>
         a.appointment_date === dateStr &&
-        (a.status === "pending" || a.status === "confirmed")
+        (a.status === "pending" || a.status === "confirmed") &&
+        (!barberId || (a.barber_id ?? null) === barberId)
     )
     .map((a) => ({ start_time: a.start_time, end_time: a.end_time }));
 }
@@ -376,8 +380,8 @@ function ensureBarbersStore(): Barber[] {
       const now = new Date().toISOString();
       const seeded: Barber[] = [
         {
-          id: "barber-mustafa-kemal",
-          name: "Mustafa Kemal",
+          id: "barber-manager",
+          name: "Yönetici Berber",
           title: "BERBER",
           pin: "1234",
           is_active: true,

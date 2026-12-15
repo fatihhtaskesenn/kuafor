@@ -28,36 +28,36 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 1,
   viewportFit: "cover",
-  themeColor: "#1c070d",
+  themeColor: "#ffffff",
 };
 
 export const metadata: Metadata = {
   title: {
-    default: "Mustafa Kemal Hair Studio | Modern Erkek Bakımı & Online Randevu",
-    template: "%s | Mustafa Kemal Hair Studio",
+    default: "Kuaför Studio | Modern Erkek Bakımı & Online Randevu",
+    template: "%s | Kuaför Studio",
   },
   description:
     "Kişiye özel saç kesimi, sakal tasarımı ve geleneksel sıcak havlu ritüeli. Saniyeler içinde online randevunuzu oluşturun.",
   icons: {
-    icon: [{ url: "/media/mustafakemallogo.png", type: "image/png" }],
-    shortcut: "/media/mustafakemallogo.png",
-    apple: [{ url: "/media/mustafakemallogo.png", type: "image/png" }],
+    icon: [{ url: "/media/kuaforpng.png", type: "image/png" }],
+    shortcut: "/media/kuaforpng.png",
+    apple: [{ url: "/media/kuaforpng.png", type: "image/png" }],
   },
   appleWebApp: {
     capable: true,
-    title: "Mustafa Kemal Hair Studio",
-    statusBarStyle: "black-translucent",
+    title: "Kuaför Studio",
+    statusBarStyle: "default",
   },
   openGraph: {
-    title: "Mustafa Kemal Hair Studio | Modern Erkek Bakımı",
+    title: "Kuaför Studio | Modern Erkek Bakımı",
     description:
       "Kişiye özel saç kesimi, sakal tasarımı ve online randevu deneyimi.",
     locale: "tr_TR",
     type: "website",
     images: [
       {
-        url: "/media/mustafakemallogo.png",
-        alt: "Mustafa Kemal Hair Studio",
+        url: "/media/kuaforpng.png",
+        alt: "Kuaför Studio",
       },
     ],
   },
@@ -73,7 +73,7 @@ export default function RootLayout({
       lang="tr"
       className={`${plusJakarta.variable} ${displayFont.variable} ${scriptFont.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-canvas text-ink">
+      <body className="min-h-full flex flex-col bg-white text-[#14161c]">
         <ToastProvider>{children}</ToastProvider>
       </body>
     </html>

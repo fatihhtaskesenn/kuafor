@@ -137,8 +137,8 @@ export function AdminSidebar({
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src="/media/mustafakemallogo.png"
-              alt="Mustafa Kemal Hair Studio"
+              src="/media/kuaforpng.png"
+              alt="Kuaför Studio"
               className="h-8 sm:h-9 w-auto object-contain drop-shadow-[0_1px_3px_rgba(20,22,27,0.22)]"
             />
           </Link>

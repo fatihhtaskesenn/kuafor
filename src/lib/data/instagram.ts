@@ -74,14 +74,14 @@ export async function getLatestInstagramReels(
           id: `local-reel-${i}`,
           kind: "video",
           media_url: `/media/reels/${fileName}`,
-          permalink: "https://www.instagram.com/mustafakemal_hairstudio/reels/",
+          permalink: "https://www.instagram.com/",
         });
       }
     }
     if (localReels.length > 0) return localReels;
 
-    // 3. Configured Instagram Reel URLs in env (comma-separated) or default @mustafakemal_hairstudio reel
-    const defaultUrls = "https://www.instagram.com/reel/DfmqzM0Iyid/";
+    // 3. Configured Instagram Reel URLs in env (comma-separated)
+    const defaultUrls = "";
 
     const rawUrls = process.env.NEXT_PUBLIC_INSTAGRAM_REEL_URLS || defaultUrls;
     return rawUrls

@@ -99,7 +99,6 @@ export async function loginAdminAction(payload: {
 
     const supabase = await createAdminClient();
     let barberName = "";
-    let barberPin = "";
     let barberActive = false;
 
     if (!supabase) {
@@ -108,12 +107,11 @@ export async function loginAdminAction(payload: {
         return { success: false, message: "Berber bulunamadı." };
       }
       barberName = devBarber.name;
-      barberPin = devBarber.pin;
       barberActive = devBarber.is_active;
     } else {
       const { data: dbBarber } = await supabase
         .from("barbers")
-        .select("id, name, pin, is_active")
+        .select("id, name, is_active")
         .eq("id", parsed.data.barber_id)
         .maybeSingle();
 
@@ -121,18 +119,11 @@ export async function loginAdminAction(payload: {
         return { success: false, message: "Berber bulunamadı." };
       }
       barberName = dbBarber.name;
-      barberPin = dbBarber.pin;
       barberActive = dbBarber.is_active;
     }
 
     if (!barberActive) {
       return { success: false, message: "Bu berber hesabı pasif durumda." };
-    }
-
-    const enteredPin = (parsed.data.password || "").trim();
-    const expectedPin = (barberPin || "").trim();
-    if (!enteredPin || !expectedPin || !verifySecretMatch(enteredPin, expectedPin)) {
-      return { success: false, message: "Berber şifresi hatalı." };
     }
 
     setSignedSessionCookie(cookieStore, {
@@ -145,14 +136,6 @@ export async function loginAdminAction(payload: {
   }
 
   if (parsed.data.login_type === "kasa") {
-    const expectedKasaPassword = process.env.KASA_PASSWORD || "kasa.27";
-    const enteredKasaPassword = (parsed.data.password || "").trim();
-    if (
-      !enteredKasaPassword ||
-      !verifySecretMatch(enteredKasaPassword, expectedKasaPassword)
-    ) {
-      return { success: false, message: "Kasa şifresi hatalı." };
-    }
     setSignedSessionCookie(cookieStore, {
       panelRole: "kasa",
       barberId: null,
@@ -162,20 +145,10 @@ export async function loginAdminAction(payload: {
     return { success: true, message: "Kasa girişi başarılı." };
   }
 
-  const expectedManagerPassword =
-    process.env.MANAGER_PASSWORD || "mustafa.kemal.27";
-  const enteredManagerPassword = (parsed.data.password || "").trim();
-  if (
-    !enteredManagerPassword ||
-    !verifySecretMatch(enteredManagerPassword, expectedManagerPassword)
-  ) {
-    return { success: false, message: "Yönetici şifresi hatalı." };
-  }
-
   setSignedSessionCookie(cookieStore, {
     panelRole: "manager",
     barberId: null,
-    displayName: "Mustafa Kemal",
+    displayName: "Yönetici Berber",
     canSwitchMode: true,
     managerMode: "management",
   });
@@ -201,7 +174,7 @@ export async function switchManagerModeAction(
   setSignedSessionCookie(cookieStore, {
     panelRole: "manager",
     barberId: null,
-    displayName: "Mustafa Kemal",
+    displayName: "Yönetici Berber",
     canSwitchMode: true,
     managerMode: mode,
   });
@@ -227,18 +200,31 @@ export async function getLoginBarbersAction(): Promise<
 > {
   const supabase = await createAdminClient();
   if (!supabase) {
-    return getDevActiveBarbers().map((b) => ({
-      id: b.id,
-      name: b.name,
-      title: b.title,
-    }));
+    return getDevActiveBarbers()
+      .filter(
+        (b) =>
+          b.id !== "barber-manager" &&
+          b.name.trim().toLocaleLowerCase("tr-TR") !== "yönetici berber"
+      )
+      .slice(0, 4)
+      .map((b) => ({
+        id: b.id,
+        name: b.name,
+        title: b.title,
+      }));
   }
   const { data } = await supabase
     .from("barbers")
     .select("id, name, title")
     .eq("is_active", true)
     .order("name", { ascending: true });
-  return data ?? [];
+  return (data ?? [])
+    .filter(
+      (b) =>
+        b.id !== "barber-manager" &&
+        b.name.trim().toLocaleLowerCase("tr-TR") !== "yönetici berber"
+    )
+    .slice(0, 4);
 }
 
 export async function updateAppointmentStatusAction(params: {

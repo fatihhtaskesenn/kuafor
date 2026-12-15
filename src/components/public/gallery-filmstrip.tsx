@@ -49,8 +49,8 @@ export function GalleryFilmstrip({ images }: { images: GalleryImage[] }) {
   const trackItems = [...validImages, ...validImages];
 
   return (
-    <section className="border-b border-border-subtle bg-surface py-12 sm:py-14 overflow-hidden">
-      <div className="mx-auto max-w-6xl px-4 sm:px-6 mb-6 flex justify-end">
+    <section className="border-y border-border-subtle bg-surface/70 py-10 sm:py-12 overflow-hidden">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 mb-5 flex justify-end">
         <Link href="/galeri">
           <Button variant="outline" size="sm">
             Tüm Galeriyi Gör

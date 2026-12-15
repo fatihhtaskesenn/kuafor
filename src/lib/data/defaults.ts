@@ -2,25 +2,24 @@ import type { BusinessSettings, GalleryImage, Service } from "@/types/database";
 
 export const DEFAULT_BUSINESS_SETTINGS: BusinessSettings = {
   id: 1,
-  business_name: "Mustafa Kemal Hair Studio",
+  business_name: "Kuaför Studio",
   tagline: "Geleneksel Ustalık, Modern Stil",
   description:
     "Kişiye özel saç ve sakal tasarımı, sıcak havlu bakımı ve sakin atmosferiyle modern erkek berberi.",
   about_title: "Ustalıkla Şekillenen Zamansız Tarz",
   about_content:
     "Yılların deneyimini modern kesim teknikleriyle birleştiriyoruz. Her misafirimize yüz şekline ve saç yapısına uygun, özenli ve hijyenik bir bakım deneyimi sunuyoruz. Acele etmeden, her detaya hak ettiği özeni göstererek çalışıyoruz.",
-  hero_title: "Senin tarzın, bizim ustalığımız",
+  hero_title: "Her Kesimde Özen, Her Detayda Zarafet",
   hero_subtitle:
     "Saç kesimi, sakal tasarımı ve geleneksel sıcak havlu ritüeli için saniyeler içinde online randevunuzu oluşturun.",
   hero_image_path: null,
-  logo_path: "/media/mustafakemallogo.png",
+  logo_path: "/media/kuaforpng.png",
   address: "",
-  phone: "+90 537 790 24 22",
-  whatsapp: "905377902422",
-  instagram: "https://www.instagram.com/mustafakemal_hairstudio/",
-  tiktok: "https://www.tiktok.com/@mustafakemal_hairstudio",
-  maps_url:
-    "https://www.google.com/maps/place//data=!4m2!3m1!1s0x1531e1d7c4f74e0f:0x989f01b71a3b80c7?sa=X&ved=1t:8290&ictx=111",
+  phone: "+90 500 000 00 00",
+  whatsapp: "905000000000",
+  instagram: "https://www.instagram.com/",
+  tiktok: "https://www.tiktok.com/",
+  maps_url: "https://www.google.com/maps",
   footer_text: "Özenli kesim, sakin atmosfer ve dakik randevu deneyimi.",
   working_hours: {
     monday: { is_open: true, open: "08:00", close: "02:00" },

@@ -4,13 +4,20 @@ import {
   FALLBACK_GALLERY,
   FALLBACK_SERVICES,
 } from "./defaults";
-import { getDevGalleryImages } from "./dev-store";
-import type {
-  BusinessSettings,
-  GalleryImage,
-  Service,
-  SpecialClosedDate,
+import { getDevActiveBarbers, getDevGalleryImages } from "./dev-store";
+import {
+  isDeletedBarberTitle,
+  type BusinessSettings,
+  type GalleryImage,
+  type Service,
+  type SpecialClosedDate,
 } from "@/types/database";
+
+export interface PublicBarber {
+  id: string;
+  name: string;
+  title: string;
+}
 
 export async function getBusinessSettings(): Promise<{
   settings: BusinessSettings;
@@ -87,4 +94,43 @@ export async function getSpecialClosedDates(): Promise<SpecialClosedDate[]> {
 
   if (error || !data) return [];
   return data as SpecialClosedDate[];
+}
+
+export async function getActivePublicBarbers(): Promise<PublicBarber[]> {
+  const supabase = await createClient();
+  if (!supabase) {
+    return getDevActiveBarbers()
+      .filter(
+        (b) =>
+          b.id !== "barber-manager" &&
+          b.name.trim().toLocaleLowerCase("tr-TR") !== "yönetici berber"
+      )
+      .slice(0, 4)
+      .map((b) => ({
+        id: b.id,
+        name: b.name,
+        title: b.title,
+      }));
+  }
+
+  const { data, error } = await supabase
+    .from("barbers")
+    .select("id, name, title, is_active")
+    .eq("is_active", true)
+    .order("name", { ascending: true });
+
+  if (error || !data) return [];
+  return (data as { id: string; name: string; title: string }[])
+    .filter(
+      (b) =>
+        !isDeletedBarberTitle(b.title) &&
+        b.id !== "barber-manager" &&
+        b.name.trim().toLocaleLowerCase("tr-TR") !== "yönetici berber"
+    )
+    .slice(0, 4)
+    .map((b) => ({
+      id: b.id,
+      name: b.name,
+      title: b.title,
+    }));
 }

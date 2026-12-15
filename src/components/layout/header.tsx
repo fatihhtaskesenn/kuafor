@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -9,8 +9,10 @@ import {
   ArrowUpRight,
   Home,
   Scissors,
+  Sparkles,
   Image as ImageIcon,
   MapPin,
+  CalendarCheck,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -31,6 +33,7 @@ interface HeaderProps {
 const NAV_LINKS = [
   { href: "/", label: "Ana Sayfa", icon: Home },
   { href: "/hizmetler", label: "Hizmetler", icon: Scissors },
+  { href: "/stiller", label: "Stiller", icon: Sparkles },
   { href: "/galeri", label: "Galeri", icon: ImageIcon },
   { href: "/iletisim", label: "İletişim", icon: MapPin },
 ];
@@ -43,11 +46,58 @@ export function PublicHeader({
 }: HeaderProps) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const igHref =
-    instagramUrl || "https://www.instagram.com/mustafakemal_hairstudio/";
-  const tiktokHref =
-    tiktokUrl || "https://www.tiktok.com/@mustafakemal_hairstudio";
-  const waDigits = (whatsapp || "905377902422").replace(/\D/g, "");
+  const navRef = useRef<HTMLElement>(null);
+  const linkRefs = useRef<(HTMLAnchorElement | null)[]>([]);
+  const [activePill, setActivePill] = useState<{
+    left: number;
+    width: number;
+    ready: boolean;
+  }>({ left: 0, width: 0, ready: false });
+  const [hoverPill, setHoverPill] = useState<{
+    left: number;
+    width: number;
+    visible: boolean;
+  }>({ left: 0, width: 0, visible: false });
+
+  const activeIndex = NAV_LINKS.findIndex((item) =>
+    item.href === "/" ? pathname === "/" : pathname.startsWith(item.href)
+  );
+
+  const syncActivePill = useCallback(() => {
+    const el = linkRefs.current[activeIndex];
+    if (!el) {
+      setActivePill((prev) => ({ ...prev, ready: false }));
+      return;
+    }
+    setActivePill({
+      left: el.offsetLeft,
+      width: el.offsetWidth,
+      ready: true,
+    });
+  }, [activeIndex]);
+
+  useEffect(() => {
+    syncActivePill();
+    window.addEventListener("resize", syncActivePill);
+    return () => window.removeEventListener("resize", syncActivePill);
+  }, [syncActivePill]);
+
+  const handleNavHover = (index: number) => {
+    const el = linkRefs.current[index];
+    if (!el) return;
+    setHoverPill({
+      left: el.offsetLeft,
+      width: el.offsetWidth,
+      visible: true,
+    });
+  };
+
+  const handleNavLeave = () => {
+    setHoverPill((prev) => ({ ...prev, visible: false }));
+  };
+  const igHref = instagramUrl || "https://www.instagram.com/";
+  const tiktokHref = tiktokUrl || "https://www.tiktok.com/";
+  const waDigits = (whatsapp || "905000000000").replace(/\D/g, "");
   const waHref = `https://wa.me/${waDigits}`;
 
   useEffect(() => {
@@ -68,34 +118,63 @@ export function PublicHeader({
     <>
       <header
         aria-label={businessName}
-        className="relative z-40 bg-transparent"
+        className="sticky top-0 z-40 bg-white/35 backdrop-blur-md transition-colors"
       >
-      <div className="mx-auto flex h-24 max-w-7xl items-center justify-between gap-6 px-4 sm:px-8">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-6 px-4 sm:px-8">
         <nav
+          ref={navRef}
           aria-label="Ana menü"
-          className="hidden md:flex items-center gap-1.5 rounded-2xl border border-accent/25 bg-surface/55 p-1.5 backdrop-blur-md shadow-[0_8px_28px_rgba(0,0,0,0.28)]"
+          onMouseLeave={handleNavLeave}
+          className="relative hidden md:flex items-center gap-0.5"
         >
-          {NAV_LINKS.map((item) => {
+          {/* Delicate gliding hover pill */}
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute top-0.5 bottom-0.5 rounded-full bg-black/[0.022] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+            style={{
+              left: hoverPill.left,
+              width: hoverPill.width,
+              opacity: hoverPill.visible ? 1 : 0,
+            }}
+          />
+
+          {/* Smooth gliding active pill + precision hairline */}
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute top-0.5 bottom-0.5 rounded-full bg-white/75 ring-1 ring-black/[0.05] shadow-[0_1px_4px_rgba(15,23,42,0.05)] transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+            style={{
+              left: activePill.left,
+              width: activePill.width,
+              opacity: activePill.ready ? 1 : 0,
+            }}
+          >
+            <span className="absolute inset-x-4 bottom-0 h-[1px] bg-gradient-to-r from-transparent via-accent/65 to-transparent" />
+          </span>
+
+          {NAV_LINKS.map((item, idx) => {
             const Icon = item.icon;
-            const active =
-              item.href === "/"
-                ? pathname === "/"
-                : pathname.startsWith(item.href);
+            const active = idx === activeIndex;
             return (
               <Link
                 key={item.href}
                 href={item.href}
+                ref={(el) => {
+                  linkRefs.current[idx] = el;
+                }}
+                onMouseEnter={() => handleNavHover(idx)}
                 className={cn(
-                  "flex items-center gap-2 rounded-xl px-5 py-2.5 text-[15px] lg:text-base font-semibold tracking-wide transition-all whitespace-nowrap",
+                  "group relative z-10 flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-medium uppercase tracking-[0.14em] transition-colors duration-300 whitespace-nowrap",
                   active
-                    ? "bg-gradient-to-r from-brand to-[#962036] text-white border border-accent/40 shadow-[0_4px_14px_rgba(216,167,74,0.18)]"
-                    : "text-ink-secondary hover:bg-white/8 hover:text-ink border border-transparent"
+                    ? "text-ink"
+                    : "text-ink-secondary/75 hover:text-ink"
                 )}
               >
                 <Icon
                   className={cn(
-                    "h-4 w-4 shrink-0",
-                    active ? "text-accent" : "text-ink-muted"
+                    "h-3.5 w-3.5 shrink-0 transition-all duration-300 ease-out group-hover:-translate-y-[0.5px] group-hover:scale-110",
+                    active
+                      ? "text-accent"
+                      : "text-ink-muted group-hover:text-ink"
                   )}
                 />
                 <span>{item.label}</span>
@@ -104,16 +183,16 @@ export function PublicHeader({
           })}
         </nav>
 
-        <div className="hidden md:flex shrink-0 items-center justify-end gap-2.5">
+        <div className="hidden md:flex shrink-0 items-center justify-end gap-1.5">
           <a
             href={igHref}
             target="_blank"
             rel="noopener noreferrer"
             aria-label="Instagram"
             title="Instagram"
-            className="inline-flex h-12 w-12 items-center justify-center rounded-md border border-[#DD2A7B]/25 bg-surface text-ink hover:border-[#DD2A7B]/55 hover:bg-[#DD2A7B]/5 transition-colors"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-[2px] border border-black/[0.08] bg-transparent text-ink-secondary hover:-translate-y-[1px] hover:border-black/25 hover:bg-black/[0.03] hover:text-ink transition-all duration-300"
           >
-            <InstagramIcon className="h-6 w-6" />
+            <InstagramIcon className="h-4 w-4" />
           </a>
           <a
             href={tiktokHref}
@@ -121,9 +200,9 @@ export function PublicHeader({
             rel="noopener noreferrer"
             aria-label="TikTok"
             title="TikTok"
-            className="inline-flex h-12 w-12 items-center justify-center rounded-md border border-border-subtle bg-surface text-ink hover:border-[#FE2C55]/45 hover:bg-[#25F4EE]/5 transition-colors"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-[2px] border border-black/[0.08] bg-transparent text-ink-secondary hover:-translate-y-[1px] hover:border-black/25 hover:bg-black/[0.03] hover:text-ink transition-all duration-300"
           >
-            <TikTokIcon className="h-6 w-6" />
+            <TikTokIcon className="h-4 w-4" />
           </a>
           <a
             href={waHref}
@@ -131,14 +210,14 @@ export function PublicHeader({
             rel="noopener noreferrer"
             aria-label="WhatsApp"
             title="WhatsApp"
-            className="inline-flex h-12 w-12 items-center justify-center rounded-md border border-[#25D366]/30 bg-surface text-ink hover:border-[#25D366]/60 hover:bg-[#25D366]/5 transition-colors"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-[2px] border border-black/[0.08] bg-transparent text-ink-secondary hover:-translate-y-[1px] hover:border-black/25 hover:bg-black/[0.03] hover:text-ink transition-all duration-300"
           >
-            <WhatsAppIcon className="h-6 w-6" />
+            <WhatsAppIcon className="h-4 w-4" />
           </a>
-          <Link href="/iletisim">
-            <Button size="lg" className="h-12 px-7 text-base font-semibold">
-              <MapPin className="h-4 w-4" />
-              Bize Ulaşın
+          <Link href="/randevu" className="ml-1">
+            <Button size="sm" className="btn-randevu-shine h-9 px-4">
+              <CalendarCheck className="h-3.5 w-3.5 text-[#f3d999]" />
+              Randevu Al
             </Button>
           </Link>
         </div>
@@ -182,10 +261,10 @@ export function PublicHeader({
             >
               <WhatsAppIcon className="h-5 w-5" />
             </a>
-            <Link href="/iletisim">
-              <Button size="md" className="font-semibold">
-                <MapPin className="h-4 w-4" />
-                İletişim
+            <Link href="/randevu">
+              <Button size="md" className="btn-randevu-shine font-semibold">
+                <CalendarCheck className="h-4 w-4 text-[#f3d999]" />
+                Randevu Al
               </Button>
             </Link>
           </div>
@@ -209,7 +288,7 @@ export function PublicHeader({
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src="/media/mustafakemallogo.png"
+                src="/media/kuaforpng.png"
                 alt={businessName}
                 className="h-11 w-auto object-contain"
               />
@@ -253,13 +332,13 @@ export function PublicHeader({
 
           <div className="space-y-3 border-t border-border-subtle pt-5">
             <Link
-              href="/iletisim"
+              href="/randevu"
               onClick={() => setMobileOpen(false)}
               className="block"
             >
-              <Button size="lg" className="w-full h-12 text-base font-semibold">
-                <MapPin className="h-4 w-4" />
-                Bize Ulaşın
+              <Button size="lg" className="btn-randevu-shine w-full h-12 text-base font-semibold">
+                <CalendarCheck className="h-4 w-4 text-[#f3d999]" />
+                Randevu Al
               </Button>
             </Link>
             <div className="grid grid-cols-3 gap-2">

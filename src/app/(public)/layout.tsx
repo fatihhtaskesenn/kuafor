@@ -3,6 +3,7 @@ import { getBusinessSettings } from "@/lib/data/public";
 import { PublicHeader } from "@/components/layout/header";
 import { PublicFooter } from "@/components/layout/footer";
 import { MobileBottomNav } from "@/components/layout/mobile-bottom-nav";
+import { AdminPostitPrompt } from "@/components/public/admin-postit-prompt";
 
 export const dynamic = "force-dynamic";
 
@@ -25,6 +26,7 @@ export default async function PublicLayout({
       <main className="flex-1">{children}</main>
       <PublicFooter settings={settings} />
       <MobileBottomNav />
+      <AdminPostitPrompt />
     </div>
   );
 }
