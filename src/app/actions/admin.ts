@@ -2,7 +2,7 @@
 
 import crypto from "node:crypto";
 import { revalidatePath } from "next/cache";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/server";
 import {
@@ -65,14 +65,30 @@ function verifySecretMatch(input: string, expected: string): boolean {
   return crypto.timingSafeEqual(inputHash, expectedHash);
 }
 
-function setSignedSessionCookie(
+async function isHttpsRequest(): Promise<boolean> {
+  if (process.env.NODE_ENV === "production") return true;
+  try {
+    const h = await headers();
+    const proto = h.get("x-forwarded-proto");
+    if (proto === "https") return true;
+    const origin = h.get("origin") || "";
+    if (origin.startsWith("https://")) return true;
+  } catch {
+    // Ignore headers errors outside request scope
+  }
+  return false;
+}
+
+async function setSignedSessionCookie(
   cookieStore: Awaited<ReturnType<typeof cookies>>,
   payload: DevCookiePayload
 ) {
+  const isHttps = await isHttpsRequest();
   cookieStore.set(DEV_ADMIN_COOKIE, encodeAdminCookie(payload), {
     httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
+    sameSite: isHttps ? "none" : "lax",
+    secure: isHttps,
+    partitioned: isHttps,
     path: "/",
   });
 }
@@ -126,7 +142,7 @@ export async function loginAdminAction(payload: {
       return { success: false, message: "Bu berber hesabı pasif durumda." };
     }
 
-    setSignedSessionCookie(cookieStore, {
+    await setSignedSessionCookie(cookieStore, {
       panelRole: "barber",
       barberId: parsed.data.barber_id,
       displayName: barberName,
@@ -136,7 +152,7 @@ export async function loginAdminAction(payload: {
   }
 
   if (parsed.data.login_type === "kasa") {
-    setSignedSessionCookie(cookieStore, {
+    await setSignedSessionCookie(cookieStore, {
       panelRole: "kasa",
       barberId: null,
       displayName: "Kasa Paneli",
@@ -145,7 +161,7 @@ export async function loginAdminAction(payload: {
     return { success: true, message: "Kasa girişi başarılı." };
   }
 
-  setSignedSessionCookie(cookieStore, {
+  await setSignedSessionCookie(cookieStore, {
     panelRole: "manager",
     barberId: null,
     displayName: "Yönetici Berber",
@@ -171,7 +187,7 @@ export async function switchManagerModeAction(
     };
   }
   const cookieStore = await cookies();
-  setSignedSessionCookie(cookieStore, {
+  await setSignedSessionCookie(cookieStore, {
     panelRole: "manager",
     barberId: null,
     displayName: "Yönetici Berber",
@@ -187,7 +203,15 @@ export async function switchManagerModeAction(
 
 export async function logoutAdminAction() {
   const cookieStore = await cookies();
-  cookieStore.delete(DEV_ADMIN_COOKIE);
+  const isHttps = await isHttpsRequest();
+  cookieStore.set(DEV_ADMIN_COOKIE, "", {
+    httpOnly: true,
+    sameSite: isHttps ? "none" : "lax",
+    secure: isHttps,
+    partitioned: isHttps,
+    path: "/",
+    maxAge: 0,
+  });
   const supabase = await createAdminClient();
   if (supabase) {
     await supabase.auth.signOut();
